@@ -33,7 +33,15 @@ const sendImageToTabun = async (form) => {
   });
   const text = await res.text();
   let json;
-  if (site === 'tabun') json = JSON.parse(new DOMParser().parseFromString(text, 'text/html').querySelector('textarea').textContent);
+  if (site === 'tabun') {
+    const restext = new DOMParser().parseFromString(text, 'text/html').querySelector('textarea');
+    if(!restext)
+    {
+      alert("Ошибка загрузки на табун. Возможно, надо перезагрузить страницу.");
+      return {sText: ''};
+    }
+    json = JSON.parse(restext.textContent);
+  }
   else json = { sText: '<img src=' + JSON.parse(text).sText +  ' />' };
   return json
 }
