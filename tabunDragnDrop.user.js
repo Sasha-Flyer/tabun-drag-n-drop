@@ -109,17 +109,20 @@ async function dropHandler(ev) {
     let previewForms;
     if (loadPreview) previewForms = await multiplePaste(forms, true);
     if (loadPreview && !separateSpoilers) {
+      let addEnter = false;
       const square = Math.ceil(previewForms.length ** 0.5);
       let currentRowCount = 0;
       for (let form of previewForms) {
         currentRowCount += 1;
         spoilerName += form;
+        addEnter = true;
         if (currentRowCount === square) {
           currentRowCount = 0;
           spoilerName += '\n';
+          addEnter = false;
         }
       }
-      spoilerName += '\n';
+      if (addEnter) spoilerName += '\n';
     }
 
     if (!separateSpoilers) {
@@ -132,7 +135,8 @@ async function dropHandler(ev) {
           spoilerName += `${name}`;
         }
       }
-      else spoilerName += `${prompt("Введите название спойлера")} `;
+      else spoilerName += `${prompt("Введите название спойлера")}`;
+      if (spoilerName == '' && !loadPreview) spoilerName = 'Спойлер'; // Tabun doesn't like empty spoiler titles
     }
 
     let currentTemplate = 0;
@@ -146,15 +150,17 @@ async function dropHandler(ev) {
         let imageTemplate = '';
         if (separateSpoilers) {
           imageTemplate += `<span class="spoiler"><span class="spoiler-title">\n`;
-          loadPreview ? imageTemplate += previewForms[currentTemplate] : '';
-          if (autoNameSpoilers) imageTemplate += `(${names[currentTemplate]})`;
+          loadPreview ? imageTemplate += previewForms[currentTemplate] + '&nbsp;' : '';
+          if (autoNameSpoilers) imageTemplate += `${names[currentTemplate]}`;
           else {
             wide.innerHTML = template.replace("/>", `width="${window.innerWidth/2}" >`);
             if (site !== 'tabun') wide.style.width = `${window.innerWidth}px`;
             await new Promise(function (resolve, reject) {
               wide.children[0].onload = () => {
                 setTimeout(() => { // некоторые браузеры оставляют белый экран даже после onload
-                  imageTemplate += `${prompt(`Введите название спойлера для ${names[currentTemplate]}`)} `;
+                  let title = `${prompt(`Введите название спойлера для ${names[currentTemplate]}`)}`;
+                  if (title == '' && !loadPreview) title = 'Спойлер';
+                  imageTemplate += title;
                   resolve();
                 }, 100);
               }
