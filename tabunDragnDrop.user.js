@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name         Tabun Image Drag&Drop
 // @include      https://tabun.everypony.*
+// @include      https://tabun.me
 // @include      https://bunker.lunavod.*
 // @version      0.1.5
 // @description  upload images by Drag&Dropping them
