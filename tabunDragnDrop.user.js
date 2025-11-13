@@ -5,7 +5,7 @@
 // @match        https://tabun.everypony.online/*
 // @match        https://tabun.everypony.me/*
 // @match        https://tabun.me/*
-// @version      0.1.5
+// @version      0.2.0
 // @description  upload images by Drag&Dropping them
 // @author       Sasha-Flyer
 // @updateURL    https://github.com/Sasha-Flyer/tabun-drag-n-drop/raw/master/tabunDragnDrop.user.js
