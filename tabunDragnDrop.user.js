@@ -5,7 +5,6 @@
 // @match        https://tabun.everypony.online/*
 // @match        https://tabun.everypony.me/*
 // @match        https://tabun.me/*
-// @match        https://bunker.lunavod.ru/*
 // @version      0.1.5
 // @description  upload images by Drag&Dropping them
 // @author       Sasha-Flyer
@@ -36,16 +35,13 @@ const sendImageToTabun = async (form) => {
   });
   const text = await res.text();
   let json;
-  if (site === 'tabun') {
-    const restext = new DOMParser().parseFromString(text, 'text/html').querySelector('textarea');
-    if(!restext)
-    {
-      alert("Ошибка загрузки на табун. Возможно, надо перезагрузить страницу.");
-      return {sText: ''};
-    }
-    json = JSON.parse(restext.textContent);
+  const restext = new DOMParser().parseFromString(text, 'text/html').querySelector('textarea');
+  if(!restext)
+  {
+    alert("Ошибка загрузки на табун. Возможно, надо перезагрузить страницу.");
+    return {sText: ''};
   }
-  else json = { sText: '<img src=' + JSON.parse(text).sText +  ' />' };
+  json = JSON.parse(restext.textContent);
   return json
 }
 
@@ -165,7 +161,7 @@ async function dropHandler(ev) {
           if (autoNameSpoilers) imageTemplate += `${names[currentTemplate]}`;
           else {
             wide.innerHTML = template.replace("/>", `width="${window.innerWidth/2}" >`);
-            if (site !== 'tabun') wide.style.width = `${window.innerWidth}px`;
+            wide.style.width = `${window.innerWidth}px`;
             await new Promise(function (resolve, reject) {
               wide.children[0].onload = () => {
                 setTimeout(() => { // некоторые браузеры оставляют белый экран даже после onload
@@ -186,7 +182,7 @@ async function dropHandler(ev) {
       };
       if (separateSpoilers && !autoNameSpoilers) {
         wide.outerHTML = saved
-        if (site !== 'tabun') wide.style.width = `64px`;
+        wide.style.width = `64px`;
       };
       if (!separateSpoilers) textPlace.value += '</span></span> \n';
 
@@ -198,13 +194,7 @@ async function dropHandler(ev) {
 
 const multiplePaste = async (ev, previews = false) => (await Promise.all(ev.map(image => sendImageToTabun(previews ? image.previewForm : image.form)))).map(res => res.sText || '');
 
-let site = 'tabun';
 let formName = 'img_file';
-
-if (document.URL.slice(8, 22) === 'bunker.lunavod') {
-  site = 'bunker';
-  formName = 'img_file[]'
-};
 
 let textPlace = document.getElementById("form_comment_text");
 let topicPlace;
