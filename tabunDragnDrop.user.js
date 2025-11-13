@@ -186,7 +186,7 @@ async function dropHandler(ev) {
       };
       if (!separateSpoilers) textPlace.value += '</span></span> \n';
 
-      if (topicPlace) topicPlace.value += ` [Вес поста: ${fullSize < 1000 ? fullSize + " байт" :
+      if (topicPlace && localStorage['dragnDropTopicModify'] == "true") topicPlace.value += ` [Вес поста: ${fullSize < 1000 ? fullSize + " байт" :
         fullSize < 1000000 ? (fullSize/1000).toFixed(1) + " КБ" : (fullSize/1000000).toFixed(1) + " МБ"}]`;
     };
   }
@@ -202,10 +202,11 @@ if (!textPlace) {
   textPlace = document.getElementById("topic_text");
   topicPlace = document.getElementById("topic_title");
 }
-
-textPlace.ondrop = dropHandler;
-textPlace.addEventListener("dragenter", dragenter, false);
-textPlace.addEventListener("dragover", dragover, false);
+if (textPlace) {
+  textPlace.ondrop = dropHandler;
+  textPlace.addEventListener("dragenter", dragenter, false);
+  textPlace.addEventListener("dragover", dragover, false);
+}
 
 function dragenter(e) {
   e.stopPropagation();
@@ -239,4 +240,26 @@ const dataURLToBlob = function(dataURL) {
   }
 
   return new Blob([uInt8Array], {type: contentType});
+}
+
+if (!localStorage['dragnDropTopicModify']) localStorage['dragnDropTopicModify'] = "true";
+if (location.pathname == '/settings/tuning/')
+{
+  cbh = document.createElement('h3');
+  cbh.innerText = 'Настройки перетаскивания картинок';
+  cbd = document.createElement('div');
+  cbd.className = 'input-checkbox'
+  cbl = document.createElement('label');
+  cbi = document.createElement('input');
+  cbi.setAttribute('type', 'checkbox');
+  cbi.checked = (localStorage['dragnDropTopicModify'] == "true");
+  cbi.addEventListener('change', (e) => { e.preventDefault(), localStorage['dragnDropTopicModify'] = (cbi.checked ? "true" : "false"); });
+  cbl.appendChild(cbi);
+  cbl.append('Указывать размер поста при загрузке картинок');
+  cbd.appendChild(cbl);
+  cbp = document.createElement('p');
+  cbp.innerText = "При перетаскивании картинок в создаваемый пост добавлять в поле заголовка поста будущий размер поста с картинками. Настройка применяется сразу, без нажатия кнопки «Сохранить».";
+  cbd.appendChild(cbp);
+  document.querySelector("div.wrapper-content").appendChild(cbh);
+  document.querySelector("div.wrapper-content").appendChild(cbd);
 }
