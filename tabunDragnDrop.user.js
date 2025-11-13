@@ -120,7 +120,20 @@ async function dropHandler(ev) {
       }
       spoilerName += '\n';
     }
-    autoNameSpoilers && !separateSpoilers ? spoilerName += " " : !separateSpoilers ? spoilerName += `${prompt("Введите название спойлера")} ` : '';
+
+    if (!separateSpoilers) {
+      if (autoNameSpoilers) {
+        let firstName = true;
+        for(const name of names)
+        {
+          if (!firstName) spoilerName += ', ';
+          firstName = false;
+          spoilerName += `${name}`;
+        }
+      }
+      else spoilerName += `${prompt("Введите название спойлера")} `;
+    }
+
     let currentTemplate = 0;
     if (!separateSpoilers) textPlace.value += `\n<span class="spoiler"><span class="spoiler-title">${spoilerName}</span><span class="spoiler-body">`;
     const wide = document.getElementById("widemode") || document.getElementById("rightbar");
@@ -133,7 +146,7 @@ async function dropHandler(ev) {
         if (separateSpoilers) {
           imageTemplate += `<span class="spoiler"><span class="spoiler-title">\n`;
           loadPreview ? imageTemplate += previewForms[currentTemplate] : '';
-          if (autoNameSpoilers) imageTemplate += ' ';
+          if (autoNameSpoilers) imageTemplate += `(${names[currentTemplate]})`;
           else {
             wide.innerHTML = template.replace("/>", `width="${window.innerWidth/2}" >`);
             if (site !== 'tabun') wide.style.width = `${window.innerWidth}px`;
