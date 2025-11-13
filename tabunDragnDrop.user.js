@@ -1,8 +1,11 @@
 // ==UserScript==
 // @name         Tabun Image Drag&Drop
-// @include      https://tabun.everypony.*
-// @include      https://tabun.me
-// @include      https://bunker.lunavod.*
+// @match        https://tabun.everypony.ru/*
+// @match        https://tabun.everypony.info/*
+// @match        https://tabun.everypony.online/*
+// @match        https://tabun.everypony.me/*
+// @match        https://tabun.me/*
+// @match        https://bunker.lunavod.ru/*
 // @version      0.1.5
 // @description  upload images by Drag&Dropping them
 // @author       Sasha-Flyer
