@@ -1,8 +1,11 @@
 // ==UserScript==
 // @name         Tabun Image Drag&Drop
-// @include      https://tabun.everypony.*
-// @include      https://bunker.lunavod.*
-// @version      0.1.5
+// @match        https://tabun.everypony.ru/*
+// @match        https://tabun.everypony.info/*
+// @match        https://tabun.everypony.online/*
+// @match        https://tabun.everypony.me/*
+// @match        https://tabun.me/*
+// @version      0.2.0
 // @description  upload images by Drag&Dropping them
 // @author       Sasha-Flyer
 // @updateURL    https://github.com/Sasha-Flyer/tabun-drag-n-drop/raw/master/tabunDragnDrop.user.js
@@ -32,8 +35,13 @@ const sendImageToTabun = async (form) => {
   });
   const text = await res.text();
   let json;
-  if (site === 'tabun') json = JSON.parse(new DOMParser().parseFromString(text, 'text/html').querySelector('textarea').textContent);
-  else json = { sText: '<img src=' + JSON.parse(text).sText +  ' />' };
+  const restext = new DOMParser().parseFromString(text, 'text/html').querySelector('textarea');
+  if(!restext)
+  {
+    alert("Ошибка загрузки на табун. Возможно, надо перезагрузить страницу.");
+    return {sText: ''};
+  }
+  json = JSON.parse(restext.textContent);
   return json
 }
 
@@ -108,19 +116,36 @@ async function dropHandler(ev) {
     let previewForms;
     if (loadPreview) previewForms = await multiplePaste(forms, true);
     if (loadPreview && !separateSpoilers) {
+      let addEnter = false;
       const square = Math.ceil(previewForms.length ** 0.5);
       let currentRowCount = 0;
       for (let form of previewForms) {
         currentRowCount += 1;
         spoilerName += form;
+        addEnter = true;
         if (currentRowCount === square) {
           currentRowCount = 0;
           spoilerName += '\n';
+          addEnter = false;
         }
       }
-      spoilerName += '\n';
+      if (addEnter) spoilerName += '\n';
     }
-    autoNameSpoilers && !separateSpoilers ? spoilerName += " " : !separateSpoilers ? spoilerName += `${prompt("Введите название спойлера")} ` : '';
+
+    if (!separateSpoilers) {
+      if (autoNameSpoilers) {
+        let firstName = true;
+        for(const name of names)
+        {
+          if (!firstName) spoilerName += ', ';
+          firstName = false;
+          spoilerName += `${name}`;
+        }
+      }
+      else spoilerName += `${prompt("Введите название спойлера")}`;
+      if (spoilerName == '' && !loadPreview) spoilerName = 'Спойлер'; // Tabun doesn't like empty spoiler titles
+    }
+
     let currentTemplate = 0;
     if (!separateSpoilers) textPlace.value += `\n<span class="spoiler"><span class="spoiler-title">${spoilerName}</span><span class="spoiler-body">`;
     const wide = document.getElementById("widemode") || document.getElementById("rightbar");
@@ -132,15 +157,17 @@ async function dropHandler(ev) {
         let imageTemplate = '';
         if (separateSpoilers) {
           imageTemplate += `<span class="spoiler"><span class="spoiler-title">\n`;
-          loadPreview ? imageTemplate += previewForms[currentTemplate] : '';
-          if (autoNameSpoilers) imageTemplate += ' ';
+          loadPreview ? imageTemplate += previewForms[currentTemplate] + '&nbsp;' : '';
+          if (autoNameSpoilers) imageTemplate += `${names[currentTemplate]}`;
           else {
             wide.innerHTML = template.replace("/>", `width="${window.innerWidth/2}" >`);
-            if (site !== 'tabun') wide.style.width = `${window.innerWidth}px`;
+            wide.style.width = `${window.innerWidth}px`;
             await new Promise(function (resolve, reject) {
               wide.children[0].onload = () => {
                 setTimeout(() => { // некоторые браузеры оставляют белый экран даже после onload
-                  imageTemplate += `${prompt(`Введите название спойлера для ${names[currentTemplate]}`)} `;
+                  let title = `${prompt(`Введите название спойлера для ${names[currentTemplate]}`)}`;
+                  if (title == '' && !loadPreview) title = 'Спойлер';
+                  imageTemplate += title;
                   resolve();
                 }, 100);
               }
@@ -155,11 +182,11 @@ async function dropHandler(ev) {
       };
       if (separateSpoilers && !autoNameSpoilers) {
         wide.outerHTML = saved
-        if (site !== 'tabun') wide.style.width = `64px`;
+        wide.style.width = `64px`;
       };
       if (!separateSpoilers) textPlace.value += '</span></span> \n';
 
-      if (topicPlace) topicPlace.value += ` [Вес поста: ${fullSize < 1000 ? fullSize + " байт" :
+      if (topicPlace && localStorage['dragnDropTopicModify'] == "true") topicPlace.value += ` [Вес поста: ${fullSize < 1000 ? fullSize + " байт" :
         fullSize < 1000000 ? (fullSize/1000).toFixed(1) + " КБ" : (fullSize/1000000).toFixed(1) + " МБ"}]`;
     };
   }
@@ -167,13 +194,7 @@ async function dropHandler(ev) {
 
 const multiplePaste = async (ev, previews = false) => (await Promise.all(ev.map(image => sendImageToTabun(previews ? image.previewForm : image.form)))).map(res => res.sText || '');
 
-let site = 'tabun';
 let formName = 'img_file';
-
-if (document.URL.slice(8, 22) === 'bunker.lunavod') {
-  site = 'bunker';
-  formName = 'img_file[]'
-};
 
 let textPlace = document.getElementById("form_comment_text");
 let topicPlace;
@@ -181,10 +202,11 @@ if (!textPlace) {
   textPlace = document.getElementById("topic_text");
   topicPlace = document.getElementById("topic_title");
 }
-
-textPlace.ondrop = dropHandler;
-textPlace.addEventListener("dragenter", dragenter, false);
-textPlace.addEventListener("dragover", dragover, false);
+if (textPlace) {
+  textPlace.ondrop = dropHandler;
+  textPlace.addEventListener("dragenter", dragenter, false);
+  textPlace.addEventListener("dragover", dragover, false);
+}
 
 function dragenter(e) {
   e.stopPropagation();
@@ -218,4 +240,26 @@ const dataURLToBlob = function(dataURL) {
   }
 
   return new Blob([uInt8Array], {type: contentType});
+}
+
+if (!localStorage['dragnDropTopicModify']) localStorage['dragnDropTopicModify'] = "true";
+if (location.pathname == '/settings/tuning/')
+{
+  cbh = document.createElement('h3');
+  cbh.innerText = 'Настройки перетаскивания картинок';
+  cbd = document.createElement('div');
+  cbd.className = 'input-checkbox'
+  cbl = document.createElement('label');
+  cbi = document.createElement('input');
+  cbi.setAttribute('type', 'checkbox');
+  cbi.checked = (localStorage['dragnDropTopicModify'] == "true");
+  cbi.addEventListener('change', (e) => { e.preventDefault(), localStorage['dragnDropTopicModify'] = (cbi.checked ? "true" : "false"); });
+  cbl.appendChild(cbi);
+  cbl.append('Указывать размер поста при загрузке картинок');
+  cbd.appendChild(cbl);
+  cbp = document.createElement('p');
+  cbp.innerText = "При перетаскивании картинок в создаваемый пост добавлять в поле заголовка поста будущий размер поста с картинками. Настройка применяется сразу, без нажатия кнопки «Сохранить».";
+  cbd.appendChild(cbp);
+  document.querySelector("div.wrapper-content").appendChild(cbh);
+  document.querySelector("div.wrapper-content").appendChild(cbd);
 }
